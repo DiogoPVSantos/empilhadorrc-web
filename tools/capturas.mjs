@@ -10,7 +10,9 @@
 //
 // Em cada tamanho, mede a disposição e falha (código 1) se uma regra não se cumprir: tração e
 // garfo com a mesma altura, direção e inclinação com o mesmo curso (o dos verticais, se couber),
-// e, com a consola aberta, STOP e faders da esquerda a receber os toques.
+// os quatro caps do mesmo tamanho, e, com a consola aberta, STOP e faders da esquerda a receber os
+// toques. Nos ecrãs grandes (≥ 792 px): disposição centrada (margens iguais dos dois lados) e
+// direção e inclinação separadas pelo mesmo espaço que há entre os títulos e as pistas.
 
 import { createServer } from "node:http";
 import { readFile, writeFile, mkdtemp } from "node:fs/promises";
@@ -127,6 +129,13 @@ const measure = () => evaluate(`(() => {
     stop: r(document.getElementById("stop")),
     terminal: r(document.getElementById("console-open")),
     console: r(document.getElementById("console")),
+    caps: [...document.querySelectorAll(".slider .cap")].map((c) => {
+      const b = r(c); return c.closest(".vertical") ? { long: b.w, short: b.h } : { long: b.h, short: b.w };
+    }),
+    faders: [...document.querySelectorAll("#slot-right .fader")].map((f) => r(f)),
+    driveSlider: r(document.querySelector("#slot-drive .slider")),
+    width: innerWidth,
+    gap: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fader-gap")),
   };
 })()`);
 
@@ -147,8 +156,21 @@ async function screen(name, width, height) {
   check(near(m.steering.w, m.tilt.w), `${tag}: inclinação ${m.tilt.w} ≠ direção ${m.steering.w}`);
   const wanted = Math.min(m.drive.h, m.right.w);
   check(near(m.steering.w, wanted), `${tag}: direção ${m.steering.w}, devia ser ${wanted} (o maior que cabe)`);
+  const [cap] = m.caps;
+  check(m.caps.every((c) => near(c.long, cap.long) && near(c.short, cap.short)),
+    `${tag}: caps de tamanhos diferentes ${JSON.stringify(m.caps)}`);
   console.log(`${tag}: verticais ${m.drive.h} px, horizontais ${m.steering.w} px` +
-    (near(m.steering.w, m.drive.h) ? " (mesmo curso)" : ` (coluna com ${m.right.w} px)`));
+    (near(m.steering.w, m.drive.h) ? " (mesmo curso)" : ` (coluna com ${m.right.w} px)`) +
+    `, cap ${cap.long}×${cap.short}`);
+  if (width >= 792) {
+    const [steering, tilt] = m.faders;
+    const between = tilt.y - (steering.y + steering.h);
+    check(near(between, m.gap), `${tag}: direção e inclinação a ${between} px, deviam estar a ${m.gap} px`);
+    const left = m.driveSlider.x;
+    const right = m.width - (m.steering.x + m.steering.w);
+    check(near(left, right), `${tag}: margens diferentes (esquerda ${left} px, direita ${right} px)`);
+    console.log(`${tag}: margens de ${Math.round(left)} px dos dois lados`);
+  }
   check(await evaluate(`document.getElementById("console").hidden`), `${tag}: a consola devia começar fechada`);
   await shoot(`web-${name}-demo.png`);
 

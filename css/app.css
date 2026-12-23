@@ -329,6 +329,23 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
 .slider .hit { position: absolute; inset: -12px; touch-action: none; cursor: grab; }
 .slider.touching .hit { cursor: grabbing; }
 
+/* Ecrãs grandes (Pro Max, Mac): disposição centrada e os quatro faders maiores, por igual.
+   A grossura (pista, cap) cresce na proporção do curso, a partir do iPhone SE (curso de 252 px,
+   cap de 64×32, pista de 56), até 1,5×. O espaço que sobra fica 1 : 2 : 1 (margem, centro,
+   margem). Direção e inclinação ficam juntas, a meio da altura, com o espaço título–pista. */
+@media (min-width: 792px) {
+  .main {
+    --cap-long: clamp(64px, var(--stroke) * 64 / 252, 96px);
+    --cap-short: clamp(32px, var(--stroke) * 32 / 252, 48px);
+    --track: clamp(56px, var(--stroke) * 56 / 252, 84px);
+  }
+  .main::before, .main::after { content: ""; flex: 1 1 0; }
+  .col-drive, .col-lift { width: calc(var(--cap-long) + var(--fader-gap) + 50px); }
+  .col-right { flex: 2 1 var(--stroke); justify-content: center; gap: var(--fader-gap); }
+  .slider.vertical .grip { width: calc(var(--cap-long) * 0.5625); }
+  .slider.horizontal .grip { height: calc(var(--cap-long) * 0.5625); }
+}
+
 /* MARK: Consola (painel por cima) */
 
 /* Fundo escurecido só para a vista: deixa passar os toques, os faders continuam a funcionar. */

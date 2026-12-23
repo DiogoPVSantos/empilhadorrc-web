@@ -7,7 +7,6 @@ import { MessageLog, directionSymbol } from "./log.js";
 import { canConnect, canDisconnect, isConnected, noticeText, pillLabel } from "./connection.js";
 import { ConsoleSheet } from "./sheet.js";
 
-const CAP_SHORT = 32;
 const LOG_ROWS = 200; // a consola mostra as últimas 200 linhas (o registo guarda 500)
 
 export function mountUI(doc, model, { demo, hasBluetooth }) {
@@ -202,6 +201,8 @@ function createFader(doc, model, control, axis) {
   };
 
   const length = () => (vertical ? track.clientHeight : track.clientWidth);
+  // O cap cresce com os faders nos ecrãs grandes: mede-se (sem a escala do toque).
+  const capLength = () => (vertical ? cap.offsetHeight : cap.offsetWidth);
 
   hit.addEventListener("pointerdown", (e) => {
     if (pointerId !== null || !model.connected) return; // um dedo por fader
@@ -221,7 +222,7 @@ function createFader(doc, model, control, axis) {
       along(e.clientX - start.x, e.clientY - start.y, vertical),
       panel.generation(control),
       current,
-      usableLength(length(), CAP_SHORT),
+      usableLength(length(), capLength()),
     );
     if (next === current) return;
     if (SliderDetent.crossed(current, next).length > 0) {
