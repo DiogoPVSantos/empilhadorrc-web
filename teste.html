@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <title>EmpilhadorRC: teste Bluetooth (W0)</title>
+  <style>
+    :root {
+      --bg: #111113; --surface: #1C1C1F; --stroke: rgba(255,255,255,.08); --text: #F2F2F2;
+      --dim: rgba(255,255,255,.5); --safety: #FFC400; --ok: #4CD787; --error: #FF5A4E;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); }
+    body {
+      font: 15px/1.4 system-ui, -apple-system, sans-serif;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+               max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      touch-action: manipulation;
+    }
+    h1 { font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase; margin: 0 0 4px; }
+    p.hint { color: var(--dim); font-size: 13px; margin: 0 0 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    button {
+      font: 600 15px system-ui, -apple-system, sans-serif; color: var(--text);
+      background: var(--surface); border: 1px solid var(--stroke); border-radius: 12px;
+      min-height: 44px; padding: 0 14px; -webkit-user-select: none; user-select: none;
+    }
+    button.primary { background: var(--safety); color: #111113; border-color: transparent; }
+    button:disabled { opacity: .3; }
+    button:active:not(:disabled) { transform: scale(.96); }
+    fieldset { border: 1px solid var(--stroke); border-radius: 12px; margin: 0 0 10px; padding: 6px 12px 10px; }
+    legend { color: var(--dim); font-size: 12px; padding: 0 4px; }
+    label { margin-right: 16px; white-space: nowrap; }
+    label.off { opacity: .3; }
+    #state { font-weight: 600; }
+    #state.on { color: var(--safety); }
+    .box {
+      width: 100%; background: var(--surface); color: var(--text); border: 1px solid var(--stroke);
+      border-radius: 12px; padding: 10px; font: 12px/1.45 ui-monospace, "SF Mono", Menlo, monospace;
+      white-space: pre-wrap; word-break: break-word; overflow-y: auto; margin: 0 0 8px;
+    }
+    #log { height: 46vh; min-height: 220px; }
+    #summary { height: 150px; resize: vertical; }
+    .rx { color: var(--text); } .tx { color: var(--dim); } .info { color: var(--dim); }
+    .ok { color: var(--ok); } .error { color: var(--error); } .result { color: var(--safety); }
+  </style>
+</head>
+<body>
+  <h1>EmpilhadorRC · teste Bluetooth (Fase W0)</h1>
+  <p class="hint">Estado: <span id="state">desligado</span>. Liga o empilhador e carrega em <b>Ligar</b>.
+    Corre os três testes e depois copia o resumo.</p>
+
+  <div class="row">
+    <button id="connect" class="primary">Ligar</button>
+    <button id="status" disabled>STATUS</button>
+    <button id="ping5" disabled>PING ×5 numa escrita</button>
+    <button id="multi" disabled>Escrita de 51 bytes</button>
+    <button id="disconnect" disabled>Desligar</button>
+  </div>
+
+  <fieldset>
+    <legend>Método de escrita</legend>
+    <label id="wnr-label"><input type="radio" name="method" value="without" id="wnr"> sem resposta</label>
+    <label><input type="radio" name="method" value="with" id="wr"> com resposta</label>
+  </fieldset>
+
+  <div id="log" class="box" aria-live="polite"></div>
+  <div class="row">
+    <button id="copy-log">Copiar registo</button>
+    <button id="clear-log">Limpar</button>
+  </div>
+
+  <p class="hint">Resumo (para <code>web/NOTAS-BLUEFY.md</code>):</p>
+  <textarea id="summary" class="box" readonly></textarea>
+  <div class="row">
+    <button id="copy-summary">Copiar resumo</button>
+  </div>
+
+  <script type="importmap">
+  { "imports": {
+      "./js/w0.js": "./js/w0.js?v=20261210-1725"
+  } }
+  </script>
+
+  <script type="module" src="js/teste.js?v=20261210-1725"></script>
+</body>
+</html>

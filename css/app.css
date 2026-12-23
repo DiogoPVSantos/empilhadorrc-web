@@ -1,0 +1,468 @@
+/* EmpilhadorRC web: "consola de máquina" (Fase 5 do FASES.md, igual à app nativa).
+   Medidas em px CSS = pontos do iPhone; a disposição adapta-se com flex e percentagens. */
+
+:root {
+  --bg: #111113;
+  --surface: #1C1C1F;
+  --stroke: rgba(255, 255, 255, 0.08);
+  --text: #F2F2F2;
+  --text-dim: rgba(255, 255, 255, 0.5);
+  --safety: #FFC400;
+  --stop: #E5251B;
+  --ok: #4CD787;
+  --warn: #FFC400;
+  --error: #FF5A4E;
+  --cap: #2A2A2E;
+  --on-stop: #FFFFFF;
+  --disabled-opacity: 0.3;
+
+  --font: system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+
+  --track: 56px;
+  --cap-long: 64px;
+  --cap-short: 32px;
+  --spring: 300ms cubic-bezier(0.2, 0.9, 0.3, 1); /* curta e sem ressalto */
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none; /* sem zoom, sem scroll, sem "puxar para atualizar" */
+}
+
+button { font: inherit; color: inherit; -webkit-user-select: none; user-select: none; }
+[hidden] { display: none !important; }
+
+/* MARK: Ecrã */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding:
+    max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+
+.title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 13px;
+}
+
+/* Sem ligação: comandos desativados a 30 %. */
+.command { transition: opacity 150ms; }
+.disconnected .command { opacity: var(--disabled-opacity); pointer-events: none; }
+
+/* MARK: Barra de topo */
+
+.topbar {
+  position: relative;
+  height: 56px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 120ms;
+  z-index: 1;
+}
+.pill:active:not(:disabled) { transform: scale(0.96); }
+.pill:disabled { cursor: default; }
+.pill .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-dim); flex: none; }
+.pill[data-state="connected"] { color: var(--safety); border-color: rgba(255, 196, 0, 0.45); }
+.pill[data-state="connected"] .dot,
+.pill[data-state="scanning"] .dot,
+.pill[data-state="connecting"] .dot { background: var(--safety); }
+.pill[data-state="unsupported"] .dot,
+.pill[data-state="bluetoothOff"] .dot { background: var(--error); }
+.pill[data-state="scanning"] .dot { animation: pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+.stop-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* STOP: 150×64, vermelho, contorno de 3 px em riscas de perigo. */
+.stop {
+  display: block;
+  width: 150px;
+  height: 64px;
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: repeating-linear-gradient(-45deg, var(--safety) 0 7px, #000 7px 14px);
+  cursor: pointer;
+  touch-action: none;
+  transition: transform 80ms;
+}
+.stop span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--stop);
+  color: var(--on-stop);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+.stop svg { width: 22px; height: 22px; }
+.stop.pressed { transform: scale(0.96); }
+
+.round-buttons { display: flex; gap: 12px; z-index: 1; }
+.round {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 100ms;
+}
+.round svg { width: 20px; height: 20px; }
+.round:active { transform: scale(0.94); }
+.round.highlighted { color: var(--safety); border-color: var(--safety); }
+
+/* MARK: Área principal */
+
+.main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.col-drive { width: 124px; flex: none; display: flex; }
+.col-center { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: flex-start; }
+.col-lift { width: 124px; height: 66%; flex: none; display: flex; }
+.col-right {
+  width: clamp(200px, 30%, 270px);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.col-right .fader.tilt { width: 150px; }
+
+.fader .title .short { display: none; }
+
+/* Ecrãs compactos (iPhone SE, 667 px): coluna da direita e espaços mais estreitos. */
+@media (max-width: 791px) {
+  .main { gap: 12px; }
+  .col-center { gap: 8px; }
+  .col-right { width: 180px; }
+  .console { padding: 8px 10px; }
+  .console .small { width: 22px; }
+  .console .head { margin-right: -3.5px; } /* 22 px − ícone de 15 px: 3,5 px de cada lado */ /* último ícone encostado à margem direita */
+  /* "AVANÇAR/RECUAR": sem os espaços, não encosta ao "GARFO". */
+  .fader .title .long { display: none; }
+  .fader .title .short { display: inline; }
+}
+
+/* MARK: Faders */
+
+.fader { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.fader.vertical { flex: 1; min-height: 0; }
+.fader .row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; }
+.fader .head { display: flex; align-items: baseline; gap: 8px; }
+.fader .head .title { flex: 1; min-width: 0; }
+/* Nos verticais, o título pode passar para a margem ao lado (como a app nativa), sem "…". */
+.fader.vertical > .title { overflow: visible; text-overflow: clip; }
+
+.value {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.fader.vertical .value { width: 50px; flex: none; }
+.fader.touching .value { color: var(--safety); }
+
+.slider { position: relative; flex: none; --p: 0.5; --lo: 0.5; --span: 0; }
+.slider.vertical { width: var(--cap-long); height: 100%; }
+.slider.horizontal { height: var(--cap-long); width: 100%; }
+
+.slider .track {
+  position: absolute;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.slider.vertical .track { top: 0; bottom: 0; left: calc((var(--cap-long) - var(--track)) / 2); width: var(--track); }
+.slider.horizontal .track { left: 0; right: 0; top: calc((var(--cap-long) - var(--track)) / 2); height: var(--track); }
+
+/* Marcas a cada 25 %: dois traços curtos junto às bordas. --k: 0, 0.25, 0.75, 1 */
+.slider .tick { position: absolute; background: rgba(255, 255, 255, 0.18); }
+.slider.vertical .tick {
+  bottom: calc(var(--cap-short) / 2 + (100% - var(--cap-short)) * var(--k) - 0.5px);
+  width: 8px; height: 1px;
+}
+.slider.vertical .tick.a { left: 6px; }
+.slider.vertical .tick.b { right: 6px; }
+.slider.horizontal .tick {
+  left: calc(var(--cap-short) / 2 + (100% - var(--cap-short)) * var(--k) - 0.5px);
+  width: 1px; height: 8px;
+}
+.slider.horizontal .tick.a { top: 6px; }
+.slider.horizontal .tick.b { bottom: 6px; }
+
+/* Centro: linha fina textDim a atravessar a pista. */
+.slider .center-line { position: absolute; background: var(--text-dim); }
+.slider.vertical .center-line { left: 0; right: 0; height: 1px; bottom: calc(50% - 0.5px); }
+.slider.horizontal .center-line { top: 0; bottom: 0; width: 1px; left: calc(50% - 0.5px); }
+
+/* Preenchimento bipolar: do centro até ao cap. */
+.slider .fill { position: absolute; background: var(--safety); border-radius: 6px; }
+.slider.vertical .fill {
+  left: calc((var(--cap-long) - var(--track)) / 2 + 10px);
+  width: calc(var(--track) - 20px);
+  bottom: calc(var(--cap-short) / 2 + (100% - var(--cap-short)) * var(--lo));
+  height: calc((100% - var(--cap-short)) * var(--span));
+}
+.slider.horizontal .fill {
+  top: calc((var(--cap-long) - var(--track)) / 2 + 10px);
+  height: calc(var(--track) - 20px);
+  left: calc(var(--cap-short) / 2 + (100% - var(--cap-short)) * var(--lo));
+  width: calc((100% - var(--cap-short)) * var(--span));
+}
+
+/* Cap de mesa de mistura: 64×32 (vertical) ou 32×64 (horizontal), 3 riscas de aderência. */
+.slider .cap {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 6px;
+  background: linear-gradient(rgba(255, 255, 255, 0.07), transparent), var(--cap);
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--stroke);
+  transition: transform 100ms, box-shadow 100ms;
+}
+.slider.vertical .cap {
+  left: 0; width: var(--cap-long); height: var(--cap-short); flex-direction: column;
+  bottom: calc((100% - var(--cap-short)) * var(--p));
+}
+.slider.horizontal .cap {
+  top: 0; height: var(--cap-long); width: var(--cap-short); flex-direction: row;
+  left: calc((100% - var(--cap-short)) * var(--p));
+}
+.slider .grip { background: rgba(255, 255, 255, 0.22); border-radius: 1px; }
+.slider.vertical .grip { width: 36px; height: 1.5px; }
+.slider.horizontal .grip { width: 1.5px; height: 36px; }
+
+/* O iPhone não vibra pela web: feedback visual. Com o dedo em cima, o cap acende e encolhe. */
+.slider.touching .cap { box-shadow: 0 3px 5px rgba(0, 0, 0, 0.55), inset 0 0 0 2px var(--safety); transform: scale(0.96); }
+.slider.detent .cap { background: linear-gradient(rgba(255, 196, 0, 0.35), rgba(255, 196, 0, 0.12)), var(--cap); }
+
+/* Fora do dedo (largar, STOP, demo): volta com uma transição curta e sem ressalto. */
+.slider:not(.touching) .cap { transition: bottom var(--spring), left var(--spring), transform 100ms, box-shadow 100ms; }
+.slider:not(.touching) .fill { transition: bottom var(--spring), left var(--spring), height var(--spring), width var(--spring); }
+
+/* Área de toque = a pista + 12 px à volta. */
+.slider .hit { position: absolute; inset: -12px; touch-action: none; cursor: grab; }
+.slider.touching .hit { cursor: grabbing; }
+
+/* MARK: Consola */
+
+.console {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+}
+/* Ícones alinhados à direita, longe do título; o último fica encostado à margem. */
+.console .head { display: flex; align-items: center; margin-right: -7.5px; }
+.console .head .title { flex: none; margin-right: auto; padding-right: 8px; overflow: visible; }
+.console .small {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 100ms;
+}
+.console .small svg { width: 15px; height: 15px; }
+.console .small:active { transform: scale(0.9); }
+.console .small.active { color: var(--safety); }
+
+.log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.32;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere; /* linhas longas passam para baixo, sem "…" */
+  touch-action: pan-y;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
+}
+.log::-webkit-scrollbar { display: none; }
+.log .line { margin-bottom: 1px; }
+.log .dim { color: var(--text-dim); }
+.log .ok { color: var(--ok); }
+.log .error { color: var(--error); }
+.log .warning { color: var(--warn); }
+.log .info { color: var(--text); }
+
+/* Aviso sem ligação: centrado dentro da consola, sem tapar nenhum fader. */
+.notice {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  pointer-events: none;
+}
+.notice span {
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(17, 17, 19, 0.92);
+  border: 1px solid var(--stroke);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* MARK: Avisos, flash e diálogos */
+
+.honk {
+  position: fixed;
+  left: 50%;
+  top: calc(max(16px, env(safe-area-inset-top)) + 56px + 6px);
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid rgba(255, 196, 0, 0.5);
+  color: var(--safety);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.flash {
+  position: fixed;
+  inset: 0;
+  background: var(--stop);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+.flash.on { opacity: 0.2; }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg);
+  text-align: center;
+}
+.overlay.dim { background: rgba(0, 0, 0, 0.55); }
+.overlay .box { max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.overlay img { width: 88px; height: 88px; border-radius: 20px; }
+.overlay h1 { margin: 0; font-size: 20px; font-weight: 700; }
+.overlay p { margin: 0; color: var(--text-dim); font-size: 14px; line-height: 1.4; }
+.overlay a { color: var(--safety); }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid var(--stroke);
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.button.primary { background: var(--safety); color: #111113; border-color: transparent; }
+.button.danger { color: var(--error); }
+.dialog { background: var(--surface); border: 1px solid var(--stroke); border-radius: 14px; padding: 18px; }
+.dialog .actions { display: flex; gap: 10px; }
+
+/* Na vertical (telemóveis): "Roda o telemóvel". Os motores param (main.js). */
+.rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate { display: grid; }
+}
+
+/* Reduzir movimento: sem animações nem pulsar. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
