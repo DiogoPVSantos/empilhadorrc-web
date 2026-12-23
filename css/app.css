@@ -23,6 +23,15 @@
   --cap-long: 64px;
   --cap-short: 32px;
   --spring: 300ms cubic-bezier(0.2, 0.9, 0.3, 1); /* curta e sem ressalto */
+
+  /* Fader vertical = título (13) + espaço (10) + pista. Servem para o curso dos horizontais. */
+  --fader-title: 13px;
+  --fader-gap: 10px;
+  --topbar: 56px;
+  --pad-top: max(16px, env(safe-area-inset-top));
+  --pad-right: max(16px, env(safe-area-inset-right));
+  --pad-bottom: max(16px, env(safe-area-inset-bottom));
+  --pad-left: max(16px, env(safe-area-inset-left));
   color-scheme: dark;
 }
 
@@ -55,9 +64,7 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding:
-    max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
 }
 
 .title {
@@ -80,7 +87,8 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
 
 .topbar {
   position: relative;
-  height: 56px;
+  z-index: 3; /* por cima da consola e do fundo escurecido: o STOP nunca fica tapado */
+  height: var(--topbar);
   flex: none;
   display: flex;
   align-items: center;
@@ -152,6 +160,7 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
 .stop svg { width: 22px; height: 22px; }
 .stop.pressed { transform: scale(0.96); }
 
+.left-buttons { display: flex; align-items: center; gap: 12px; z-index: 1; }
 .round-buttons { display: flex; gap: 12px; z-index: 1; }
 .round {
   width: 44px;
@@ -168,39 +177,46 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
 .round svg { width: 20px; height: 20px; }
 .round:active { transform: scale(0.94); }
 .round.highlighted { color: var(--safety); border-color: var(--safety); }
+/* Ícone de terminal: mais pequeno à vista, mas com a área de toque de 44 px. */
+.round.mini { position: relative; width: 36px; height: 36px; color: var(--text-dim); }
+.round.mini svg { width: 17px; height: 17px; }
+.round.mini::after { content: ""; position: absolute; inset: -4px; }
+.round.mini[aria-expanded="true"] { color: var(--safety); border-color: var(--safety); }
 
 /* MARK: Área principal */
 
+/* Tração e garfo à esquerda (a toda a altura, os dois iguais), direção e inclinação à direita.
+   Os horizontais têm os dois o mesmo curso: o dos verticais (altura da pista), se couber na
+   coluna; senão, a largura toda da coluna. 100cqh = altura do .main, 100cqw = largura da coluna. */
 .main {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
   align-items: stretch;
   gap: 16px;
+  container-type: size;
+  --stroke: calc(100cqh - var(--fader-title) - var(--fader-gap));
 }
 
-.col-drive { width: 124px; flex: none; display: flex; }
-.col-center { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: flex-start; }
-.col-lift { width: 124px; height: 66%; flex: none; display: flex; }
+.col-drive, .col-lift { width: 124px; flex: none; display: flex; }
 .col-right {
-  width: clamp(200px, 30%, 270px);
-  flex: none;
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between; /* a direção alinha em cima e a inclinação em baixo */
   gap: 22px;
 }
-.col-right .fader.tilt { width: 150px; }
+.col-right .fader { width: min(var(--stroke), 100cqw); }
 
 .fader .title .short { display: none; }
 
 /* Ecrãs compactos (iPhone SE, 667 px): coluna da direita e espaços mais estreitos. */
 @media (max-width: 791px) {
   .main { gap: 12px; }
-  .col-center { gap: 8px; }
-  .col-right { width: 180px; }
-  .console { padding: 8px 10px; }
-  .console .small { width: 22px; }
-  .console .head { margin-right: -3.5px; } /* 22 px − ícone de 15 px: 3,5 px de cada lado */ /* último ícone encostado à margem direita */
   /* "AVANÇAR/RECUAR": sem os espaços, não encosta ao "GARFO". */
   .fader .title .long { display: none; }
   .fader .title .short { display: inline; }
@@ -208,7 +224,8 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
 
 /* MARK: Faders */
 
-.fader { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.fader { display: flex; flex-direction: column; gap: var(--fader-gap); min-width: 0; }
+.fader.vertical > .title { line-height: var(--fader-title); }
 .fader.vertical { flex: 1; min-height: 0; }
 .fader .row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; }
 .fader .head { display: flex; align-items: baseline; gap: 8px; }
@@ -312,13 +329,30 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
 .slider .hit { position: absolute; inset: -12px; touch-action: none; cursor: grab; }
 .slider.touching .hit { cursor: grabbing; }
 
-/* MARK: Consola */
+/* MARK: Consola (painel por cima) */
+
+/* Fundo escurecido só para a vista: deixa passar os toques, os faders continuam a funcionar. */
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+/* Painel encostado à direita, por baixo da barra de topo, por cima da direção e da inclinação.
+   Tração, garfo e STOP ficam à vista e a funcionar. */
+.console.sheet {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--pad-top) + var(--topbar) + 12px);
+  right: var(--pad-right);
+  bottom: var(--pad-bottom);
+  width: clamp(300px, 42%, 440px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
 
 .console {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -345,6 +379,7 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
 .console .small svg { width: 15px; height: 15px; }
 .console .small:active { transform: scale(0.9); }
 .console .small.active { color: var(--safety); }
+.console .small.close { color: var(--text); margin-left: 6px; }
 
 .log {
   flex: 1;
@@ -369,7 +404,7 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
 .log .warning { color: var(--warn); }
 .log .info { color: var(--text); }
 
-/* Aviso sem ligação: centrado dentro da consola, sem tapar nenhum fader. */
+/* Aviso sem ligação: a meio da área dos faders (que estão desativados enquanto se vê). */
 .notice {
   position: absolute;
   inset: 0;
@@ -382,8 +417,9 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
   max-width: 100%;
   padding: 10px 14px;
   border-radius: 12px;
-  background: rgba(17, 17, 19, 0.92);
+  background: var(--surface);
   border: 1px solid var(--stroke);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   font-size: 13px;
   font-weight: 500;
   text-align: center;

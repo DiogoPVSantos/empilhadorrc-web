@@ -5,6 +5,7 @@ import { Command } from "./protocol.js";
 import { Control, SliderDetent, RelativeDrag, along, usableLength } from "./panel.js";
 import { MessageLog, directionSymbol } from "./log.js";
 import { canConnect, canDisconnect, isConnected, noticeText, pillLabel } from "./connection.js";
+import { ConsoleSheet } from "./sheet.js";
 
 const CAP_SHORT = 32;
 const LOG_ROWS = 200; // a consola mostra as últimas 200 linhas (o registo guarda 500)
@@ -66,11 +67,26 @@ export function mountUI(doc, model, { demo, hasBluetooth }) {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); stopPressed(); }
   });
 
-  $("buzzer").addEventListener("click", () => model.send(Command.buzzer));
-  $("status").addEventListener("click", () => model.send(Command.status));
-  $("help").addEventListener("click", () => model.send(Command.help));
+  // MARK: Consola (painel por cima, fechado por omissão)
 
-  // MARK: Consola
+  const sheet = new ConsoleSheet();
+  const sendFromButton = (command) => {
+    model.send(command);
+    sheet.commandSent(command); // Status e Help abrem a consola para se verem as respostas
+  };
+  $("buzzer").addEventListener("click", () => sendFromButton(Command.buzzer));
+  $("status").addEventListener("click", () => sendFromButton(Command.status));
+  $("help").addEventListener("click", () => sendFromButton(Command.help));
+
+  $("console-open").addEventListener("click", () => sheet.toggle());
+  $("console-close").addEventListener("click", () => sheet.close());
+  doc.addEventListener("keydown", (e) => { if (e.key === "Escape") sheet.close(); });
+  sheet.onChange = (open) => {
+    $("console").hidden = !open;
+    $("console-backdrop").hidden = !open;
+    $("console-open").setAttribute("aria-expanded", String(open));
+    if (open) renderLog(); // fechada, o registo continua a ser guardado (AppModel) mas não se desenha
+  };
 
   $("show-all").addEventListener("click", () => model.toggleShowAll());
   $("clear").addEventListener("click", () => model.clearLog());
@@ -123,7 +139,7 @@ export function mountUI(doc, model, { demo, hasBluetooth }) {
     if (what === "controls") faders.get(detail.id)?.render();
     else if (what === "log" || what === "filter") {
       if (what === "filter") renderFilter();
-      logFrame ||= requestAnimationFrame(renderLog);
+      if (sheet.isOpen) logFrame ||= requestAnimationFrame(renderLog);
     } else if (what === "honk") renderHonk();
     else if (what === "state") { renderState(); renderHonk(); for (const f of faders.values()) f.render(); }
   });
@@ -131,7 +147,6 @@ export function mountUI(doc, model, { demo, hasBluetooth }) {
   renderState();
   renderHonk();
   renderFilter();
-  renderLog();
 }
 
 /**
