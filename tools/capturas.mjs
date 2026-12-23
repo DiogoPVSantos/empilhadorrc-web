@@ -13,6 +13,7 @@
 // os quatro caps do mesmo tamanho, e, com a consola aberta, STOP e faders da esquerda a receber os
 // toques. Nos ecrãs grandes (≥ 792 px): disposição centrada (margens iguais dos dois lados) e
 // direção e inclinação separadas pelo mesmo espaço que há entre os títulos e as pistas.
+// Foto: visível, com ≥ 16 de folga para os faders e o STOP, sem receber toques e por baixo da consola.
 
 import { createServer } from "node:http";
 import { readFile, writeFile, mkdtemp } from "node:fs/promises";
@@ -129,6 +130,9 @@ const measure = () => evaluate(`(() => {
     stop: r(document.getElementById("stop")),
     terminal: r(document.getElementById("console-open")),
     console: r(document.getElementById("console")),
+    liftColumn: r(document.getElementById("slot-lift")),
+    photo: document.getElementById("photo").hidden ? null : r(document.getElementById("photo")),
+    photoTouchable: getComputedStyle(document.getElementById("photo")).pointerEvents !== "none",
     caps: [...document.querySelectorAll(".slider .cap")].map((c) => {
       const b = r(c); return c.closest(".vertical") ? { long: b.w, short: b.h } : { long: b.h, short: b.w };
     }),
@@ -143,7 +147,7 @@ const measure = () => evaluate(`(() => {
 const hitAt = (rect) => evaluate(`(() => {
   const el = document.elementFromPoint(${rect.x + rect.w / 2}, ${rect.y + rect.h / 2});
   return el?.closest("#stop") ? "stop" : el?.closest("#slot-drive") ? "drive" : el?.closest("#slot-lift") ? "lift"
-    : el?.closest("#console") ? "console" : el?.className?.toString() ?? null;
+    : el?.closest("#console") ? "console" : el?.id === "photo" ? "photo" : el?.className?.toString() ?? null;
 })()`);
 
 const center = (rect) => [rect.x + rect.w / 2, rect.y + rect.h / 2];
@@ -172,6 +176,19 @@ async function screen(name, width, height) {
     console.log(`${tag}: margens de ${Math.round(left)} px dos dois lados`);
   }
   check(await evaluate(`document.getElementById("console").hidden`), `${tag}: a consola devia começar fechada`);
+
+  // Foto no espaço livre entre o Garfo e a Direção/Inclinação.
+  const p = m.photo;
+  check(p, `${tag}: a foto não aparece`);
+  if (p) {
+    const horizontalLeft = Math.min(...m.faders.map((f) => f.x));
+    const gaps = { garfo: p.x - (m.liftColumn.x + m.liftColumn.w), direcao: horizontalLeft - (p.x + p.w),
+      stop: p.y - (m.stop.y + m.stop.h) };
+    check(Object.values(gaps).every((g) => g >= 16 - 0.5), `${tag}: foto sem 16 de folga ${JSON.stringify(gaps)}`);
+    check(p.w <= 180 && p.w >= 80 && near(p.w, p.h), `${tag}: foto com ${p.w}×${p.h}`);
+    check(!m.photoTouchable && (await hitAt(p)) !== "photo", `${tag}: a foto recebe toques`);
+    console.log(`${tag}: foto ${p.w} px, folgas ${Object.entries(gaps).map(([k, v]) => `${k} ${Math.round(v)}`).join(", ")}`);
+  }
   await shoot(`web-${name}-demo.png`);
 
   // Consola aberta com um toque no ícone de terminal.
@@ -183,6 +200,15 @@ async function screen(name, width, height) {
   check(await hitAt(open.stop) === "stop", `${tag}: com a consola aberta, o STOP não recebe o toque`);
   check(await hitAt(open.drive) === "drive", `${tag}: com a consola aberta, a tração não recebe o toque`);
   check(await hitAt(open.lift) === "lift", `${tag}: com a consola aberta, o garfo não recebe o toque`);
+  if (open.photo) {
+    // Onde a foto e a consola se sobrepõem, o que se vê (e toca) é a consola.
+    const x0 = Math.max(open.photo.x, open.console.x), x1 = Math.min(open.photo.x + open.photo.w, open.console.x + open.console.w);
+    const y0 = Math.max(open.photo.y, open.console.y), y1 = Math.min(open.photo.y + open.photo.h, open.console.y + open.console.h);
+    if (x1 > x0 && y1 > y0) {
+      check(await hitAt({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }) === "console", `${tag}: a foto fica por cima da consola`);
+      console.log(`${tag}: foto por baixo da consola (sobrepõem-se ${Math.round(x1 - x0)} px)`);
+    }
+  }
 
   // Arrasto real na tração com a consola aberta: o valor tem de mudar e voltar ao centro ao largar.
   const before = await evaluate(`empilhador.controls.progress({ id: "drive" })`);

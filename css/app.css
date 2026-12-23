@@ -222,6 +222,19 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
   .fader .title .short { display: inline; }
 }
 
+/* Foto decorativa no espaço livre (js/photo.js põe left/top/tamanho). Fica por baixo do fundo
+   escurecido e da consola, e não recebe toques. */
+.photo {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid var(--safety);
+  object-fit: cover;
+  object-position: 50% 40%; /* rosto um pouco acima do centro, para caber o capacete */
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.55); /* como os caps */
+  background: var(--surface);
+  pointer-events: none;
+}
+
 /* MARK: Faders */
 
 .fader { display: flex; flex-direction: column; gap: var(--fader-gap); min-width: 0; }
@@ -441,6 +454,8 @@ button { font: inherit; color: inherit; -webkit-user-select: none; user-select: 
   font-weight: 500;
   text-align: center;
 }
+
+.notice.below-photo { place-items: start center; } /* padding-top posto pelo ui.js */
 
 /* MARK: Avisos, flash e diálogos */
 

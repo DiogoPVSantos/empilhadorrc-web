@@ -11,7 +11,7 @@
   <title>EmpilhadorRC</title>
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="css/app.css?v=20261223-2031">
+  <link rel="stylesheet" href="css/app.css?v=20261223-2051">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -53,6 +53,8 @@
       <div class="col-drive command" id="slot-drive"></div>
       <div class="col-lift command" id="slot-lift"></div>
       <div class="col-right command" id="slot-right"></div>
+      <!-- Decorativa: posição e tamanho calculados em js/photo.js, no espaço livre entre os faders. -->
+      <img class="photo" id="photo" src="img/miguel-400.jpg" alt="" width="400" height="400" decoding="async" hidden>
       <div class="notice" id="notice"><span></span></div>
     </main>
 
@@ -104,20 +106,21 @@
 
   <script type="importmap">
   { "imports": {
-      "./js/app.js": "./js/app.js?v=20261223-2031",
-      "./js/ble.js": "./js/ble.js?v=20261223-2031",
-      "./js/connection.js": "./js/connection.js?v=20261223-2031",
-      "./js/demo.js": "./js/demo.js?v=20261223-2031",
-      "./js/log.js": "./js/log.js?v=20261223-2031",
-      "./js/panel.js": "./js/panel.js?v=20261223-2031",
-      "./js/protocol.js": "./js/protocol.js?v=20261223-2031",
-      "./js/sender.js": "./js/sender.js?v=20261223-2031",
-      "./js/sheet.js": "./js/sheet.js?v=20261223-2031",
-      "./js/ticker.js": "./js/ticker.js?v=20261223-2031",
-      "./js/ui.js": "./js/ui.js?v=20261223-2031"
+      "./js/app.js": "./js/app.js?v=20261223-2051",
+      "./js/ble.js": "./js/ble.js?v=20261223-2051",
+      "./js/connection.js": "./js/connection.js?v=20261223-2051",
+      "./js/demo.js": "./js/demo.js?v=20261223-2051",
+      "./js/log.js": "./js/log.js?v=20261223-2051",
+      "./js/panel.js": "./js/panel.js?v=20261223-2051",
+      "./js/photo.js": "./js/photo.js?v=20261223-2051",
+      "./js/protocol.js": "./js/protocol.js?v=20261223-2051",
+      "./js/sender.js": "./js/sender.js?v=20261223-2051",
+      "./js/sheet.js": "./js/sheet.js?v=20261223-2051",
+      "./js/ticker.js": "./js/ticker.js?v=20261223-2051",
+      "./js/ui.js": "./js/ui.js?v=20261223-2051"
   } }
   </script>
 
-  <script type="module" src="js/main.js?v=20261223-2031"></script>
+  <script type="module" src="js/main.js?v=20261223-2051"></script>
 </body>
 </html>

@@ -6,6 +6,7 @@ import { Control, SliderDetent, RelativeDrag, along, usableLength } from "./pane
 import { MessageLog, directionSymbol } from "./log.js";
 import { canConnect, canDisconnect, isConnected, noticeText, pillLabel } from "./connection.js";
 import { ConsoleSheet } from "./sheet.js";
+import { photoCircle } from "./photo.js";
 
 const LOG_ROWS = 200; // a consola mostra as últimas 200 linhas (o registo guarda 500)
 
@@ -33,6 +34,38 @@ export function mountUI(doc, model, { demo, hasBluetooth }) {
   addFader($("slot-right"), Control.steering, "horizontal", "steering");
   addFader($("slot-right"), Control.tilt, "horizontal", "tilt");
   for (const f of faders.values()) f.render();
+
+  // MARK: Foto (decorativa, só no espaço que já está livre)
+
+  const main = doc.querySelector(".main");
+  const photo = $("photo");
+  const placePhoto = () => {
+    const box = (el) => el.getBoundingClientRect();
+    const area = box(main);
+    const horizontal = [...$("slot-right").querySelectorAll(".fader")].map((f) => box(f).left);
+    const circle = photoCircle({
+      left: box($("slot-lift")).right,
+      right: Math.min(...horizontal),
+      top: area.top,
+      bottom: area.bottom,
+      stopBottom: box($("stop")).bottom,
+    });
+    photo.hidden = !circle;
+    // Sem ligação, o aviso passa para baixo da foto, para não tapar a cara.
+    const notice = $("notice");
+    notice.classList.toggle("below-photo", Boolean(circle));
+    notice.style.paddingTop = circle ? `${circle.y + circle.size - area.top + 12}px` : "";
+    // Centrado na foto: desloca o centro da área do aviso com o padding de um dos lados.
+    const shift = circle ? 2 * (circle.x + circle.size / 2 - area.left) - area.width : 0;
+    notice.style.paddingLeft = circle ? `${12 + Math.max(shift, 0)}px` : "";
+    notice.style.paddingRight = circle ? `${12 + Math.max(-shift, 0)}px` : "";
+    if (!circle) return;
+    photo.style.left = `${circle.x - area.left}px`;
+    photo.style.top = `${circle.y - area.top}px`;
+    photo.style.width = photo.style.height = `${circle.size}px`;
+  };
+  new ResizeObserver(placePhoto).observe(main);
+  doc.defaultView.addEventListener("resize", placePhoto);
 
   // MARK: Barra de topo
 
